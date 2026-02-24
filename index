@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Danh mục cổ phiếu của tôi</title>
+  <style>
+    table { border-collapse: collapse; width: 100%; font-family: Arial; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+    th { background-color: #f2f2f2; }
+    .profit { color: green; }
+    .loss { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Danh mục đầu tư cổ phiếu</h1>
+  <table id="portfolio">
+    <thead>
+      <tr>
+        <th>Mã CK</th>
+        <th>SL nắm giữ</th>
+        <th>Giá mua</th>
+        <th>Ngày mua</th>
+        <th>Giá hiện tại</th>
+        <th>% tăng/giảm</th>
+        <th>Giá trị hiện tại</th>
+        <th>Lãi/Lỗ</th>
+        <!-- Thêm cột bán nếu cần -->
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    // Danh mục của bạn - chỉnh sửa ở đây
+    const holdings = [
+      { symbol: "VNM", quantity: 500, buyPrice: 75000, buyDate: "2025-03-15" },
+      { symbol: "VIC", quantity: 300, buyPrice: 42000, buyDate: "2025-06-20" },
+      { symbol: "HPG", quantity: 1000, buyPrice: 28500, buyDate: "2025-01-10" },
+      // Thêm mã khác...
+    ];
+
+    async function fetchPrice(symbol) {
+      try {
+        // Ví dụ dùng API FireAnt (cách phổ biến 2026)
+        const response = await fetch(`https://api.fireant.vn/symbols/${symbol}/quote`);
+        const data = await response.json();
+        return data.price || data.lastPrice || 0;  // tùy cấu trúc API
+      } catch (e) {
+        console.error(e);
+        return 0;
+      }
+    }
+
+    async function updateTable() {
+      const tbody = document.querySelector("#portfolio tbody");
+      tbody.innerHTML = "";
+
+      for (const stock of holdings) {
+        const currentPrice = await fetchPrice(stock.symbol);
+        const changePercent = ((currentPrice - stock.buyPrice) / stock.buyPrice * 100).toFixed(2);
+        const valueNow = (currentPrice * stock.quantity).toLocaleString('vi-VN');
+        const pl = ((currentPrice - stock.buyPrice) * stock.quantity).toLocaleString('vi-VN');
+        const plClass = changePercent >= 0 ? 'profit' : 'loss';
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${stock.symbol}</td>
+          <td>${stock.quantity.toLocaleString()}</td>
+          <td>${stock.buyPrice.toLocaleString('vi-VN')}</td>
+          <td>${stock.buyDate}</td>
+          <td>${currentPrice.toLocaleString('vi-VN')}</td>
+          <td class="${plClass}">${changePercent}%</td>
+          <td>${valueNow} ₫</td>
+          <td class="${plClass}">${pl} ₫</td>
+        `;
+        tbody.appendChild(row);
+      }
+    }
+
+    // Chạy khi load trang
+    updateTable();
+
+    // Tự động cập nhật mỗi 5 phút (300000 ms)
+    setInterval(updateTable, 300000);
+  </script>
+</body>
+</html>
